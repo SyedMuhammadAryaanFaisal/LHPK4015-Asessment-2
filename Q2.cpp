@@ -180,7 +180,7 @@ float q3_vec(const float *A, const float *B, int N)
     // initialising an AVX register with eight zeros
     __m256 sum_vec= _mm256_setzero_ps();
 
-    for (; i + 7 < N: i += 8){
+    for (; i + 7 < N; i += 8){
 __m256 a= _mm256_loadu_ps(&A[i]);
 __m256 b= _mm256_loadu_ps(&B[i]);
 
@@ -202,7 +202,6 @@ float sum = _mm_cvtss_f32(sum128);
 for (; i < N; i++) {
     sum += A[i] * B[i];
 }
-
 //return the final calculated sum
 return sum;
     
