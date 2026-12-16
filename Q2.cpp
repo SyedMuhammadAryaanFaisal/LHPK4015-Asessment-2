@@ -184,7 +184,26 @@ float q3_vec(const float *A, const float *B, int N)
 __m256 a= _mm256_loadu_ps(&A[i]);
 __m256 b= _mm256_loadu_ps(&B[i]);
 
-// multiplying A and B and accumulste the result
+//multiplying A and B and accumulate the result
 sum_vec= _mm256_fmadd_ps(a, b, sum_vec);
-    }
+}
+
+__m128 low = _mm256_castps256_ps128(sum_vec);
+__m128 high = _mm256_extractf128_ps(sum_vec, 1);
+
+//add the two halves together
+__m128 sum128 = _mm_add_ps(low, high);
+
+//combine the remaining values using horizontal addition
+sum128 = _mm_hadd_ps(sum128, sum128);
+sum128 = _mm_hadd_ps(sum128, sum128);
+//convert the final SIMD result into a scalar float
+float sum = _mm_cvtss_f32(sum128);
+for (; i < N; i++) {
+    sum += A[i] * B[i];
+}
+
+//return the final calculated sum
+return sum;
+    
 }
