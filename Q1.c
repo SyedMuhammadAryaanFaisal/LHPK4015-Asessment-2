@@ -130,14 +130,61 @@ static int read_image(const char *filename, int *width, int *height)
         output_image= malloc ((size_t)pixel_count);
         if(input_image== NULL|| output_image==NULL){
                     fprintf(stderr, "out of memory: %s\n", filename);
+                   free(input_image);
+                   free(output_image);
                     fclose(file);
                     return 0;
                 }
-                
+                if (is_ascii_pgm) {
+
+        for (size_t i = 0; i < pixel_count; i++) {
+
+            if (!read_pgm_token(file, token, sizeof(token))) {
+
+                fprintf(stderr, "Unexpected end of image data: %s\n",
+                        filename);
+
+                free(input_image);
+                free(output_image);
+
+                input_image = NULL;
+                output_image = NULL;
+
+                fclose(file);
+                return 0;
             }
 
+            input_image[i] = (unsigned char)atoi(token);
+        }
+    }
+//fix: read binary PGM pixel values.
+    else {
+
+        if (fread(input_image, sizeof(unsigned char),
+                  pixel_count, file) != pixel_count) {
+
+            fprintf(stderr, "Could not read all image data: %s\n",
+                    filename);
+
+            free(input_image);
+            free(output_image);
+
+            input_image = NULL;
+            output_image = NULL;
+
+            fclose(file);
+            return 0;
+        }
+    }
+
     fclose(file);
-    return 1;}
+    return 1;
+}
+                
+    fclose(file);
+    return 1;}         
+
+    
 
 
 static int write_image(const char *filename, int width, int height)
