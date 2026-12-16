@@ -167,16 +167,24 @@ void q2_vec(const float *A, const float *B, float *C, int N)
     // now storing all the 8 calculated results in array C
     _mm256_storeu_ps(&C[i], result);
     }
-   
+   for (; i <N; i++) {
+    C[i]= A[i] *3.0f + B[i] *2.0f;
+   }
     
 }
 
 /* TODO Q2C: Accumulate products in SIMD registers, reduce, then process the tail. */
 float q3_vec(const float *A, const float *B, int N)
 {
-    float sum = 0.0f;
-    for (int i = 0; i < N; i++) {
-        sum = sum + A[i] * B[i]; // Temporary scalar implementation.
+    int i =0;
+    // initialising an AVX register with eight zeros
+    __m256 sum_vec= _mm256_setzero_ps();
+
+    for (; i + 7 < N: i += 8){
+__m256 a= _mm256_loadu_ps(&A[i]);
+__m256 b= _mm256_loadu_ps(&B[i]);
+
+// multiplying A and B and accumulste the result
+sum_vec= _mm256_fmadd_ps(a, b, sum_vec);
     }
-    return sum;
 }
