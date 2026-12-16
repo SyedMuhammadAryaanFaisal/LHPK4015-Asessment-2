@@ -102,9 +102,12 @@ int main(int argc, char *argv[])
 /* Scalar reference routines: keep these unchanged for comparison. */
 void q1(const float *A, const float *B, float *C, int N)
 {
-    for (int i = 0; i < N; i++) {
+     for (int i = 0; i < N; i++) {
         C[i] = A[i] * 2.0f + B[i];
     }
+
+ 
+    
 }
 
 void q2(const float *A, const float *B, float *C, int N)
@@ -126,9 +129,22 @@ float q3(const float *A, const float *B, int N)
 /* TODO Q2A: Replace the scalar loop with SIMD operations and a scalar tail. */
 void q1_vec(const float *A, const float *B, float *C, int N)
 {
-    for (int i = 0; i < N; i++) {
-        C[i] = A[i] * 2.0f + B[i]; // Temporary scalar implementation.
-    }
+   int i= 0;
+    __m256 two = _mm256_set1_ps(2.0f);
+     // now processes 8 elements at a time using AVX
+     for (;i + 7 <N; i+=8){
+        // Load 8 values from array A and b
+        __m256 a= _mm256_loadu_ps(&A[i]);
+        __m256 b= _mm256_loadu_ps(&B[i]);
+        
+        // multiply A by 2 add B using FMA
+        __m256 result = _mm256_fmadd_ps(a, two, b);
+         // store the 8 calculated results in array C
+        _mm256_storeu_ps(&C[i], result);
+     } // processes the remaining elements individually
+     for(; i< N; i++){
+        C[i]= A[i]* 2.0f + B[i];
+     }
 }
 
 /* TODO Q2B: Replace the scalar loop with SIMD operations and a scalar tail. */
