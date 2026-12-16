@@ -187,12 +187,18 @@ static void smooth_image(int width, int height)
         //fix: process every column including the first and the last
         for (col = 0; col < width; col++) {
             int sum = 0;
-            //fix: checking all neighbouring position
+            //fix: checking all 9 neighbouring position
             for (int row_offset = -1; row_offset <= 1; row_offset++) {
                 for (int col_offset = -1; col_offset <= 1; col_offset++) {
                     int neighbour = row + row_offset;
                      int neighbour_col= col + col_offset;
                    int pixel_value=0;
+
+                   //fix: check whether the neighbour is inside the image
+                   if( neighbour_row >=0 && neighbour_row< height && neighbour_col>=0 && neighbour_col<width){
+                    int neighbour = neighbour_row * width+ neighbour_col;
+                    pixel_value = input_image [ neighbour];
+                   } sum+= pixel_value;
                 }
             }
 
