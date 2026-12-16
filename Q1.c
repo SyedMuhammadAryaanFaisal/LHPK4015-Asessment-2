@@ -12,23 +12,21 @@
  *
  * Update INPUT_FILE and OUTPUT_FILE if the supplied image names differ.
  */
+// A. Border pixels use zero padding: neighbours outside the image count as 0
+//B. Images are processed in a loop, with image buffers allocatoed dynamically and freed before next image
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
-
-#define MAX_WIDTH  1028
-#define MAX_HEIGHT 1028
-#define MAX_PIXELS (MAX_WIDTH * MAX_HEIGHT)
-
-#define INPUT_FILE  "input_images/image0.pgm"
-#define OUTPUT_FILE "output_images/image0.pgm"
+//fix: added one conctant for the image count so the loop limit is easier to change
+#define NUM_IMAGES 24
 
 /* Fixed-size buffers are used in this starter version.
    Part B requires replacing these with dynamic allocations. */
-static unsigned char input_image[MAX_PIXELS];
-static unsigned char output_image[MAX_PIXELS];
+   // fix: pointers instead of fixed size arrays because image sizes differ between files
+static unsigned char *input_image = NULL;
+static unsigned char *output_image= NULL;
 
 static int read_pgm_token(FILE *file, char *token, size_t token_size)
 {
@@ -118,7 +116,7 @@ static int read_image(const char *filename, int *width, int *height)
         max_value = atoi(token);
 
         if (*width <= 0 || *height <= 0 ||
-            *width > MAX_WIDTH || *height > MAX_HEIGHT ||
+            //fix removed the maximum width/height check as buffers now fit each image
             max_value <= 0 || max_value > 255) {
             fprintf(stderr, "Image dimensions or pixel range are not supported: %s\n",
                     filename);
@@ -128,28 +126,19 @@ static int read_image(const char *filename, int *width, int *height)
 
         pixel_count = (*width) * (*height);
 
-        if (is_ascii_pgm) {
-            for (int i = 0; i < pixel_count; i++) {
-                if (!read_pgm_token(file, token, sizeof(token))) {
-                    fprintf(stderr, "Unexpected end of image data: %s\n", filename);
+        input_image = malloc((size_t)pixel_count);
+        output_image= malloc ((size_t)pixel_count);
+        if(input_image== NULL|| output_image==NULL){
+                    fprintf(stderr, "out of memory: %s\n", filename);
                     fclose(file);
                     return 0;
                 }
-                input_image[i] = (unsigned char)atoi(token);
+                
             }
-        } else {
-            if (fread(input_image, sizeof(unsigned char),
-                      (size_t)pixel_count, file) != (size_t)pixel_count) {
-                fprintf(stderr, "Could not read all image data: %s\n", filename);
-                fclose(file);
-                return 0;
-            }
-        }
-    }
 
     fclose(file);
-    return 1;
-}
+    return 1;}
+
 
 static int write_image(const char *filename, int width, int height)
 {
@@ -181,7 +170,7 @@ static void smooth_image(int width, int height)
     int row;
     int col;
 
-    memset(output_image, 0, (size_t)width * (size_t)height);
+  
 // fix: process every row including the first and the last
     for (row = 0; row < height; row++) {
         //fix: process every column including the first and the last
@@ -190,8 +179,9 @@ static void smooth_image(int width, int height)
             //fix: checking all 9 neighbouring position
             for (int row_offset = -1; row_offset <= 1; row_offset++) {
                 for (int col_offset = -1; col_offset <= 1; col_offset++) {
-                    int neighbour = row + row_offset;
-                     int neighbour_col= col + col_offset;
+                    //fix: it was neighbour instead of neighbour_row
+                    int neighbour_row = row + row_offset;
+                    int neighbour_col= col + col_offset;
                    int pixel_value=0;
 
                    //fix: check whether the neighbour is inside the image
@@ -209,20 +199,37 @@ static void smooth_image(int width, int height)
 
 int main(void)
 {
-    int width;
-    int height;
+    char input_path[64];
+    char output_path[64];
+    int status = EXIT_SUCCESS;
 
-    if (!read_image(INPUT_FILE, &width, &height)) {
-        return EXIT_FAILURE;
+    // fix: loop through all images in index order instead of repeating code
+    for (int i = 0; i < NUM_IMAGES; i++) {
+        int width, height;
+
+        // fix: build each filename from the index (files are named a0.pgm, a1.pgm, ...)
+        sprintf(input_path, "input_images/a%d.pgm", i);
+        sprintf(output_path, "output_images/a%d.pgm", i);
+
+        // fix: carry on to the next image if one fails, but report failure at the end
+        if (read_image(input_path, &width, &height)) {
+            smooth_image(width, height);
+            if (write_image(output_path, width, height)) {
+                printf("Processed %s (%d x %d)\n", input_path, width, height);
+            } else {
+                status = EXIT_FAILURE;
+            }
+        } else {
+            status = EXIT_FAILURE;
+        }
+
+        // fix: free this image's buffers before the next one to prevent memory leaks
+        free(input_image);
+        free(output_image);
+        // fix: reset the pointers so a failed read cannot free the same memory twice
+        input_image = NULL;
+        output_image = NULL;
     }
 
-    smooth_image(width, height);
-
-    if (!write_image(OUTPUT_FILE, width, height)) {
-        return EXIT_FAILURE;
-    }
-
-    printf("Processed %s and wrote %s (%d x %d).\n",
-           INPUT_FILE, OUTPUT_FILE, width, height);
-    return EXIT_SUCCESS;
+    return status;
 }
