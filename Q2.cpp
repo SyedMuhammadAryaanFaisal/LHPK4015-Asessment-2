@@ -150,9 +150,25 @@ void q1_vec(const float *A, const float *B, float *C, int N)
 /* TODO Q2B: Replace the scalar loop with SIMD operations and a scalar tail. */
 void q2_vec(const float *A, const float *B, float *C, int N)
 {
-    for (int i = 0; i < N; i++) {
-        C[i] = A[i] * 3.0f + B[i] * 2.0f; // Temporary scalar implementation.
+    int i=0;
+
+    __m256 three= _mm256_set1_ps(3.0f);
+    __m256 two= _mm256_set1_ps(2.0f);
+
+    for(; i + 7< N; i +=8){
+
+        __m256 a= _mm256_loadu_ps(&A[i]);
+        __m256 b= _mm256_loadu_ps(&B[i]);
+
+    // multiplying B by 2
+    __m256 b_result =_mm256_mul_ps(b, two);
+    //now multiplying A by 3 and adding the previous result using FMA
+    __m256 result= _mm256_fmadd_ps(a, three, b_result);
+    // now storing all the 8 calculated results in array C
+    _mm256_storeu_ps(&C[i], result);
     }
+   
+    
 }
 
 /* TODO Q2C: Accumulate products in SIMD registers, reduce, then process the tail. */
