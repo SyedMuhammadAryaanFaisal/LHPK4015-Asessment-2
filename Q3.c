@@ -111,11 +111,13 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
 
+double average_seconds = total_seconds / repetitions;                    //fix: average time per call = total / R
+    double flops_per_second = (2.0 * (double)N * N * N) / average_seconds;   // FLOP/s = 2*N^3 / average time
+    printf("N=%d Threads=%d Repetitions=%d Total time=%.6f s Average time=%.6f s FLOP/s=%.6e\n",
+           N, Num_Threads, repetitions, total_seconds, average_seconds, flops_per_second);
+           //fix: also prints the total time, which shows each point ran for at least 3 s
 
-    double average_seconds = total_seconds / repetitions;
-    double flops_per_second = (2.0 * (double)N * N * N) / average_seconds;
-    printf("N=%d Threads=%d Repetitions=%d Average time=%.6f s FLOP/s=%.6e\n",
-           N, Num_Threads, repetitions, average_seconds, flops_per_second);
+    
 
     free(A);
     free(B);
