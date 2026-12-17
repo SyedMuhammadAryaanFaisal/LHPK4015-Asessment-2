@@ -10,7 +10,13 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+//fix: needed errno to detect out of range numbers in strtol
+#include <errno.h>
+//fix: needed for INT_MAX to reject numbers too big for an int
+#include<limits.h>
 #include <omp.h>
+#define MIN_TOTAL_SECONDS 3.0 // fix: each data point must be timed for at least 3 seconds (Q3B rule)
+
 
 static void MMM(const float *A, const float *B, float *C, int N)
 {
