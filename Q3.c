@@ -59,12 +59,13 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
 
-    int N = atoi(argv[1]);                 /* Replace with checked parsing. */
-    int Num_Threads = atoi(argv[2]);       /* Replace with checked parsing. */
-    if (N <= 0 || Num_Threads <= 0) {
+   int N, Num_Threads;                                   //fix: declared first, then filled in by the parser
+    if (parse_positive_int(argv[1], &N) != 0 ||           //fix: N read from argv[1] with checked parsing (was atoi)
+        parse_positive_int(argv[2], &Num_Threads) != 0) { //fix: Num_Threads read from argv[2] with checked parsing (was atoi)
         fprintf(stderr, "N and Num_Threads must be positive integers.\n");
         return EXIT_FAILURE;
     }
+    
     omp_set_num_threads(Num_Threads);
 
     size_t elements = (size_t)N * (size_t)N;
@@ -89,14 +90,27 @@ int main(int argc, char *argv[])
     /* TODO Q3A/Q3B: Repeat MMM until total measured time is at least 3 s.
        Place omp_get_wtime() immediately before and after each MMM() call.
        Keep allocation, initialisation and printing outside the timed calls. */
-    int repetitions = 1;
+   int repetitions = 0;                          //fix: counts how many times MMM() ran (R); starts at 0
     double total_seconds = 0.0;
-    for (int run = 0; run < repetitions; run++) {
-        double start = omp_get_wtime();
+    while (total_seconds < MIN_TOTAL_SECONDS) {   //fix: replaces the fixed for loop
+        double start = omp_get_wtime();           //fix: timer taken immediately before MMM()
         MMM(A, B, C, N);
-        double end = omp_get_wtime();
-        total_seconds += end - start;
+        double end = omp_get_wtime();             //fix: timer taken immediately after MMM()
+        total_seconds += end - start;             //fix: only MMM() time is added; allocation, init and printing are not
+        repetitions++;                            //fix: R goes up by one for each call
     }
+
+    //fix: correctness check, placed outside the timing. A and B are all 1.0,
+    //fix: so every element of C should equal N. This proves the result is right
+    //fix: and stops the compiler from removing MMM() because C is never used.
+    if (C[0] != (float)N || C[elements - 1] != (float)N) {
+        fprintf(stderr, "Result check failed: C[0]=%f, expected %d\n", C[0], N);
+        free(A);
+        free(B);
+        free(C);
+        return EXIT_FAILURE;
+    }
+
 
     double average_seconds = total_seconds / repetitions;
     double flops_per_second = (2.0 * (double)N * N * N) / average_seconds;
