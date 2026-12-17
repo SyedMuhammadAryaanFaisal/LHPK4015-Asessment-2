@@ -17,7 +17,6 @@
 #include <omp.h>
 #define MIN_TOTAL_SECONDS 3.0 // fix: each data point must be timed for at least 3 seconds (Q3B rule)
 
-
 static void MMM(const float *A, const float *B, float *C, int N)
 {
     /* Matrix multiplication is provided. Do not move allocation,
@@ -32,6 +31,24 @@ static void MMM(const float *A, const float *B, float *C, int N)
             C[row * N + col] = sum;
         }
     }
+}
+//fix: new helper function that replaces atoi() with checked parsing.
+//fix: atoi("12abc") returns 12 and atoi("abc") returns 0 without reporting an error,
+//fix: so strtol is used to reject anything that is not a clean positive whole number.
+static int parse_positive_int(const char *text, int *out)
+{
+    char *end = NULL;
+    errno = 0;                                  //fix: clear errno so an overflow can be detected
+    long value = strtol(text, &end, 10);        //fix: convert text to a base-10 number
+    if (errno != 0 ||                           //fix: number was out of range
+        end == text ||                          //fix: no digits at all, e.g. "abc"
+        *end != '\0' ||                         //fix: extra characters after the number, e.g. "12abc"
+        value <= 0 ||                           //fix: zero or negative
+        value > INT_MAX) {                      //fix: too big to store in an int
+        return -1;                              //fix: -1 means invalid input
+    }
+    *out = (int)value;                          //fix: store the valid value
+    return 0;                                   //fix: 0 means success
 }
 
 int main(int argc, char *argv[])
